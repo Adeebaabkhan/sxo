@@ -766,6 +766,15 @@
       color: var(--warning);
     }
 
+    .badge-refunded {
+      background-color: rgba(59, 130, 246, 0.15);
+      color: #2563eb;
+    }
+
+    html.dark .badge-refunded {
+      color: #60a5fa;
+    }
+
     .badge-primary {
       background-color: var(--primary-soft);
       color: var(--primary);
@@ -1358,6 +1367,7 @@
               <option value="ongoing">Ongoing</option>
               <option value="void">Void</option>
               <option value="reported">Reported</option>
+              <option value="refunded">Refunded</option>
             </select>
             <select id="salesPeriodFilter" class="select-control">
               <option value="all">All Dates</option>
@@ -1784,6 +1794,7 @@
             <option value="ongoing">Ongoing</option>
             <option value="void">Void</option>
             <option value="reported">Reported</option>
+            <option value="refunded">Refunded</option>
           </select>
         </div>
 
@@ -3035,6 +3046,7 @@
       const s = (st || 'ongoing').toLowerCase().trim();
       if (s === 'void') return '<span class="badge badge-void">Void</span>';
       if (s === 'reported') return '<span class="badge badge-reported">Reported</span>';
+      if (s === 'refunded') return '<span class="badge badge-refunded">Refunded</span>';
       return '<span class="badge badge-ongoing">Ongoing</span>';
     }
 
@@ -3045,7 +3057,7 @@
       sale.tip = Number(rawSale.tip) || 0;
       sale.totalPrice = Number(rawSale.totalPrice) || ((sale.price * sale.quantity) + sale.tip);
       let st = (rawSale.status || '').toLowerCase().trim();
-      if (!st || !['ongoing', 'void', 'reported'].includes(st)) {
+      if (!st || !['ongoing', 'void', 'reported', 'refunded'].includes(st)) {
         if (rawSale.sold === false || rawSale.sold === 'no') st = 'void';
         else st = 'ongoing';
       }
@@ -3366,15 +3378,16 @@
         const ongoingCount = filtered.filter(s => (s.status || (s.sold ? 'ongoing' : 'void')) === 'ongoing').length;
         const voidCount = filtered.filter(s => (s.status || (s.sold ? 'ongoing' : 'void')) === 'void').length;
         const reportedCount = filtered.filter(s => (s.status || (s.sold ? 'ongoing' : 'void')) === 'reported').length;
+        const refundedCount = filtered.filter(s => (s.status || (s.sold ? 'ongoing' : 'void')) === 'refunded').length;
         revenueChart = new Chart(revCanvas.getContext('2d'), {
           type: 'doughnut',
           data: {
-            labels: ['Ongoing', 'Void', 'Reported'],
+            labels: ['Ongoing', 'Void', 'Reported', 'Refunded'],
             datasets: [{
-              data: (ongoingCount === 0 && voidCount === 0 && reportedCount === 0)
-                ? [1, 0, 0]
-                : [ongoingCount, voidCount, reportedCount],
-              backgroundColor: ['#22c55e', '#ef4444', '#f59e0b'],
+              data: (ongoingCount === 0 && voidCount === 0 && reportedCount === 0 && refundedCount === 0)
+                ? [1, 0, 0, 0]
+                : [ongoingCount, voidCount, reportedCount, refundedCount],
+              backgroundColor: ['#22c55e', '#ef4444', '#f59e0b', '#3b82f6'],
               borderWidth: 0
             }]
           },
@@ -3964,7 +3977,7 @@
               ` : '<span style="color:var(--muted-foreground); font-size:12px;">—</span>'}
             </td>
             <td>
-              <button type="button" onclick="toggleSaleStatus('${sale.id}')" style="background:none; border:none; padding:0; cursor:pointer;" title="Click to cycle status (Ongoing ➔ Reported ➔ Void)">
+              <button type="button" onclick="toggleSaleStatus('${sale.id}')" style="background:none; border:none; padding:0; cursor:pointer;" title="Click to cycle status (Ongoing ➔ Reported ➔ Refunded ➔ Void)">
                 ${getStatusBadge(sale.status)}
               </button>
             </td>
@@ -3986,7 +3999,8 @@
       const curr = (sale.status || (sale.sold ? 'ongoing' : 'void')).toLowerCase();
       let nextStatus = 'ongoing';
       if (curr === 'ongoing') nextStatus = 'reported';
-      else if (curr === 'reported') nextStatus = 'void';
+      else if (curr === 'reported') nextStatus = 'refunded';
+      else if (curr === 'refunded') nextStatus = 'void';
       else nextStatus = 'ongoing';
 
       showSyncingIndicator();
@@ -4573,7 +4587,7 @@
       document.getElementById('buyerUsernameInput').value = sale.buyerUsername || '';
       document.getElementById('accountEmailInput').value = sale.accountEmail || '';
       const currStatus = (sale.status || (sale.sold ? 'ongoing' : 'void')).toLowerCase();
-      document.getElementById('productSoldStatus').value = ['void', 'ongoing', 'reported'].includes(currStatus) ? currStatus : (sale.sold ? 'ongoing' : 'void');
+      document.getElementById('productSoldStatus').value = ['void', 'ongoing', 'reported', 'refunded'].includes(currStatus) ? currStatus : (sale.sold ? 'ongoing' : 'void');
 
       if (isOwner()) {
         if (document.getElementById('saleCustomCommissionInput')) {
@@ -4664,7 +4678,7 @@
         <td><input type="number" class="input-control bulk-sell" style="width:80px;" step="0.01"></td>
         <td><input type="number" class="input-control bulk-qty" style="width:65px;" value="1" min="1"></td>
         <td><input type="number" class="input-control bulk-tip" style="width:65px;" placeholder="0" step="0.01"></td>
-        <td><select class="select-control bulk-status"><option value="ongoing">Ongoing</option><option value="void">Void</option><option value="reported">Reported</option></select></td>
+        <td><select class="select-control bulk-status"><option value="ongoing">Ongoing</option><option value="void">Void</option><option value="reported">Reported</option><option value="refunded">Refunded</option></select></td>
         <td><button type="button" class="btn btn-sm btn-danger" onclick="removeBulkRow(${rowId})">✕</button></td>
       `;
       tbody.appendChild(tr);
